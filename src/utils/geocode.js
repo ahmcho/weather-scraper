@@ -1,20 +1,29 @@
-const request = require('postman-request');
+const https = require('https');
 
 const geocode = (address, callback) => {
-    const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${(address)}.json?access_token=pk.eyJ1IjoiYWhtY2hvIiwiYSI6ImNrYXFzM2N6djAydnIycnF0dXhucnZoZ2QifQ.UpbNHr-eHfsCOQnTpNCiXg&limit=1`;
-    request({ url, json: true}, (error, {body}) => {
-        if(error){
-            callback(`Unable to connect to location services`);
-        } else if(body.features.length === 0){
-            callback('Unable to find location', undefined);
-        } else {
-            callback(undefined, {
-                latitude: body.features[0].center[1],
-                longitude: body.features[0].center[0],
-                location: body.features[0].place_name
-            });
-        }
-    })
-}
+    const url = new URL('https://nominatim.openstreetmap.org/search');
+    url.search = new URLSearchParams({ q: address, format: 'json', limit: '1' }).toString();
+
+    https.get(url, { headers: { 'User-Agent': 'AhmChoWeather/1.0' } }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => { body += chunk; });
+        res.on('end', () => {
+            try {
+                const [place] = JSON.parse(body);
+                if (!place) {
+                    return callback('Unable to find location', undefined);
+                }
+                callback(undefined, {
+                    latitude: Number(place.lat),
+                    longitude: Number(place.lon),
+                    location: place.display_name
+                });
+            } catch (error) {
+                callback('Unable to connect to location services');
+            }
+        });
+    }).on('error', () => callback('Unable to connect to location services'));
+};
 
 module.exports = geocode;
