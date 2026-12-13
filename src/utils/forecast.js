@@ -1,7 +1,7 @@
 const request = require('postman-request');
 
 const forecast = (latitude, longitude, callback) => {
-    const url = `http://api.weatherstack.com/current?access_key=64ba36382bd6a49053845b61e16ebb0c&query=${latitude},${longitude}`;
+    const url = `http://api.weatherstack.com/current?access_key=${process.env.WEATHERSTACK_KEY}&query=${latitude},${longitude}`;
     request({ url,json:true}, (error,{ body }) => {
         if(error){
             callback("Unable to connect to weather service!");
